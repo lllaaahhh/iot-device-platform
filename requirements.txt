@@ -3,3 +3,4 @@ pytest
 httpx
 sqlmodel
 pytest-cov
+paho-mqtt>=2.1,<3

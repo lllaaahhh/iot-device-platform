@@ -8,6 +8,7 @@ from fastapi import (
 )
 
 from sqlmodel import Session, select
+from sqlalchemy.exc import IntegrityError
 
 from app.database.session import get_session
 from app.models.device import Device
@@ -34,22 +35,21 @@ def create_device(
     device_data: DeviceCreate,
     session: Session = Depends(get_session)
 ):
-    existing_device = session.exec(
-        select(Device).where(
-            Device.device_code == device_data.device_code
-        )
-    ).first()
-
-    if existing_device:
-        raise HTTPException(
-            status_code=409,
-            detail="Device code already exists"
-        )
-
     device = Device(**device_data.model_dump())
 
     session.add(device)
-    session.commit()
+
+    try:
+        session.commit()
+
+    except IntegrityError as exc:
+        session.rollback()
+
+        raise HTTPException(
+            status_code=409,
+            detail="Device code already exists"
+        ) from exc
+
     session.refresh(device)
 
     return device

@@ -31,5 +31,6 @@ def get_session():
 # 支持指定数据库引擎创建数据表
 def create_db_and_tables(target_engine: Engine = engine):
     from app.models.device import Device  # noqa: F401
+    from app.models.telemetry import Telemetry  # noqa: F401
 
     SQLModel.metadata.create_all(target_engine)

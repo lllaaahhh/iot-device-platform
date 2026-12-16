@@ -32,7 +32,15 @@ def test_duplicate_device_code(client):
 
     assert first.status_code == 201
     assert second.status_code == 409
+    response = client.get("/devices")
 
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+
+    # 冲突之后，数据库仍然可以正常写入
+    third = create_device(client, "TEMP-002")
+
+    assert third.status_code == 201
 
 def test_list_devices(client):
     create_device(client, "TEMP-001")
