@@ -47,3 +47,16 @@ class TelemetryMessage(BaseModel):
             raise ValueError("timestamp must include timezone information")
 
         return value.astimezone(timezone.utc)
+
+class TelemetryRead(BaseModel):
+    # 允许从 SQLModel 数据库对象中读取字段
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    device_id: int
+    message_id: str
+    sequence: int
+    temperature: float
+    humidity: float
+    recorded_at: datetime
+    received_at: datetime

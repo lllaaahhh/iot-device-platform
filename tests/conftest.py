@@ -9,12 +9,11 @@ from app.main import create_app
 
 
 @pytest.fixture
-def client():
+def test_engine():
     """
     为每个测试函数创建独立的内存数据库。
     """
-
-    test_engine = create_engine(
+    engine = create_engine(
         "sqlite://",
         connect_args={
             "check_same_thread": False
@@ -22,9 +21,17 @@ def client():
         poolclass=StaticPool
     )
 
+    yield engine
+
+    engine.dispose()
+
+
+@pytest.fixture
+def client(test_engine):
+    """
+    创建使用测试数据库的 FastAPI 客户端。
+    """
     test_app = create_app(test_engine)
 
     with TestClient(test_app) as test_client:
         yield test_client
-
-    test_engine.dispose()

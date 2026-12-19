@@ -6,6 +6,7 @@ from sqlalchemy.engine import Engine
 from sqlmodel import Session
 
 from app.api.devices import router as devices_router
+from app.api.telemetry import router as telemetry_router
 from app.database.session import (
     create_db_and_tables,
     engine,
@@ -47,7 +48,7 @@ def create_app(database_engine: Engine = engine) -> FastAPI:
     application.dependency_overrides[get_session] = get_app_session
 
     application.include_router(devices_router)
-
+    application.include_router(telemetry_router)
     @application.get("/health", tags=["Health"])
     def health_check():
         return {
