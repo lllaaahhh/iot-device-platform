@@ -1,0 +1,55 @@
+
+services:
+  api:
+    build: .
+    image: iot-device-platform:latest
+    container_name: iot-api
+    ports:
+      - "8000:8000"
+    volumes:
+      - iot_data:/app/data
+    restart: unless-stopped
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: iot-mosquitto
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./deploy/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto_data:/mosquitto/data
+    restart: unless-stopped
+
+  mqtt-worker:
+    build: .
+    image: iot-device-platform:latest
+    container_name: iot-mqtt-worker
+    command: ["python", "-m", "scripts.mqtt_worker"]
+    environment:
+      MQTT_BROKER_HOST: mosquitto
+      MQTT_BROKER_PORT: "1883"
+    volumes:
+      - iot_data:/app/data
+    depends_on:
+      - mosquitto
+    restart: unless-stopped
+
+  device-status-monitor:
+    build: .
+    image: iot-device-platform:latest
+    container_name: iot-status-monitor
+    command:
+      - python
+      - -m
+      - scripts.device_status_monitor
+      - --interval
+      - "5"
+      - --timeout
+      - "30"
+    volumes:
+      - iot_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  iot_data:
+  mosquitto_data:

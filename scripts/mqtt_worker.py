@@ -1,6 +1,6 @@
 import json
 import logging
-
+import os
 import paho.mqtt.client as mqtt
 
 from pydantic import ValidationError
@@ -15,8 +15,9 @@ from app.services.telemetry_service import (
 
 
 # MQTT Broker 配置
-BROKER_HOST = "127.0.0.1"
-BROKER_PORT = 1883
+# MQTT Broker 配置
+BROKER_HOST = os.getenv("MQTT_BROKER_HOST", "127.0.0.1")
+BROKER_PORT = int(os.getenv("MQTT_BROKER_PORT", "1883"))
 
 # 订阅所有设备的遥测数据
 TOPIC = "iot/devices/+/telemetry"
