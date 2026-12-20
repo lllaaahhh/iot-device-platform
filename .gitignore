@@ -10,3 +10,14 @@ data/*.db
 .coverage.*
 htmlcov/
 coverage.xml
+# Generated performance test data
+tests/performance/device_ids.json
+
+# Generated Locust output not committed
+reports/performance/*.html
+reports/performance/*_exceptions.csv
+reports/performance/*_failures.csv
+reports/performance/*_check*
+reports/performance/100users*
+reports/performance/20users*
+reports/performance/50users*
