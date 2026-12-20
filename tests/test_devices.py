@@ -154,3 +154,58 @@ def test_invalid_device_data(client, payload):
     response = client.post("/devices", json=payload)
 
     assert response.status_code == 422
+
+# ==============================
+# 设备列表分页边界值测试
+# ==============================
+
+@pytest.mark.parametrize(
+    ("offset", "limit"),
+    [
+        (-1, 1),
+        (0, 0),
+        (0, 101),
+    ]
+)
+def test_invalid_pagination_parameters(client, offset, limit):
+    """
+    测试非法分页参数是否被拒绝。
+    """
+    response = client.get(
+        f"/devices?offset={offset}&limit={limit}"
+    )
+
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "limit",
+    [1, 100]
+)
+def test_valid_pagination_limit_boundaries(client, limit):
+    """
+    测试 limit 最小值和最大值是否被接受。
+    """
+    create_device(client)
+
+    response = client.get(
+        f"/devices?offset=0&limit={limit}"
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+
+
+def test_pagination_offset_exceeds_total_records(client):
+    """
+    测试 offset 超过数据总量时是否返回空数组。
+    """
+    create_device(client, "TEMP-001")
+    create_device(client, "TEMP-002")
+
+    response = client.get(
+        "/devices?offset=2&limit=10"
+    )
+
+    assert response.status_code == 200
+    assert response.json() == []

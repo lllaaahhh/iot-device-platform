@@ -45,5 +45,8 @@ jobs:
       # 4. 执行自动化测试并统计覆盖率
       - name: Run pytest
         run: |
-          python -m pytest -v --cov=app --cov-report=term-missing
+          python -m pytest -v \
+            --cov=app \
+            --cov=scripts.mqtt_worker \
+            --cov-report=term-missing
 

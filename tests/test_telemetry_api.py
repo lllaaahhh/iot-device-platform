@@ -1,3 +1,4 @@
+import pytest
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
@@ -113,6 +114,100 @@ def test_list_device_telemetry_empty(client):
 
     response = client.get(
         f"/devices/{device_id}/telemetry"
+    )
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+# ==============================
+# 遥测历史查询分页边界测试
+# ==============================
+
+@pytest.mark.parametrize(
+    ("offset", "limit"),
+    [
+        (-1, 1),
+        (0, 0),
+        (0, 101),
+    ]
+)
+def test_invalid_telemetry_pagination_parameters(
+    client, offset, limit
+):
+    """
+    测试非法遥测分页参数是否被拒绝。
+    """
+    device_id = create_device(client)
+
+    response = client.get(
+        f"/devices/{device_id}/telemetry"
+        f"?offset={offset}&limit={limit}"
+    )
+
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "limit",
+    [1, 100]
+)
+def test_valid_telemetry_limit_boundaries(
+    client, test_engine, limit
+):
+    """
+    测试 limit 最小值和最大值。
+    """
+    device_id = create_device(client)
+
+    base_time = datetime(
+        2026, 12, 20, 10, 0,
+        tzinfo=timezone.utc
+    )
+
+    for sequence in range(1, 3):
+        add_telemetry(
+            test_engine,
+            device_id,
+            sequence,
+            base_time + timedelta(minutes=sequence)
+        )
+
+    response = client.get(
+        f"/devices/{device_id}/telemetry"
+        f"?offset=0&limit={limit}"
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert len(data) == min(limit, 2)
+
+
+def test_telemetry_offset_exceeds_total_records(
+    client, test_engine
+):
+    """
+    测试 offset 超过遥测记录总数时返回空数组。
+    """
+    device_id = create_device(client)
+
+    base_time = datetime(
+        2026, 12, 20, 10, 0,
+        tzinfo=timezone.utc
+    )
+
+    for sequence in range(1, 3):
+        add_telemetry(
+            test_engine,
+            device_id,
+            sequence,
+            base_time + timedelta(minutes=sequence)
+        )
+
+    response = client.get(
+        f"/devices/{device_id}/telemetry?offset=2&limit=10"
     )
 
     assert response.status_code == 200
