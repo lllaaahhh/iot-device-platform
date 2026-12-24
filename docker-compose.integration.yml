@@ -1,0 +1,38 @@
+services:
+  api:
+    build: .
+    image: iot-device-platform:integration
+    ports:
+      - "18000:8000"
+    volumes:
+      - integration_iot_data:/app/data
+    restart: unless-stopped
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    ports:
+      - "11883:1883"
+    volumes:
+      - ./deploy/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - integration_mosquitto_data:/mosquitto/data
+    restart: unless-stopped
+
+  mqtt-worker:
+    build: .
+    image: iot-device-platform:integration
+    command: ["python", "-m", "scripts.mqtt_worker"]
+    environment:
+      MQTT_BROKER_HOST: mosquitto
+      MQTT_BROKER_PORT: "1883"
+    volumes:
+      - integration_iot_data:/app/data
+    depends_on:
+      - mosquitto
+    restart: unless-stopped
+
+volumes:
+  integration_iot_data:
+    name: iot-device-platform_integration_iot_data
+
+  integration_mosquitto_data:
+    name: iot-device-platform_integration_mosquitto_data

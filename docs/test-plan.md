@@ -207,7 +207,67 @@ python -m pytest -v --cov=app --cov-report=term-missing
 
 注意：本模块属于 Mock 单元测试，不代表已经完成真实 MQTT Broker 的自动化集成测试。
 
-### 4.6 测试实例分布
+### 4.6 真实 MQTT 集成测试
+
+本模块使用真实 Mosquitto Broker、MQTT Publisher、MQTT Worker、SQLite 和 FastAPI，验证各模块组合后的实际行为。
+
+与 Mock 单元测试不同，本模块通过真实网络连接发布 MQTT 消息，并通过 API 验证最终数据。
+
+测试环境：
+
+| 项目 | 配置 |
+|---|---|
+| MQTT Broker | Mosquitto |
+| MQTT 地址 | localhost:11883 |
+| API 地址 | http://localhost:18000 |
+| 消息处理 | Docker MQTT Worker |
+| 数据库 | 独立 SQLite 数据卷 |
+| MQTT QoS | 1 |
+
+#### 集成测试用例
+
+| 编号 | 测试场景 | 测试步骤 | 预期结果 |
+|---|---|---|---|
+| INT-001 | 合法消息入库 | 注册设备，发布合法温湿度消息，通过 API 查询 | 数据成功入库，字段正确 |
+| INT-002 | 非法消息拒绝 | 发布包含非法 UUID 的消息，查询设备历史数据 | Worker 拒绝消息，返回空记录 |
+| INT-003 | 重复消息去重 | 使用相同 message_id 发布两次，查询历史数据 | 数据库仅存在一条记录 |
+
+#### 当前执行结果
+
+| 测试编号 | 结果 |
+|---|---|
+| INT-001 | PASSED |
+| INT-002 | PASSED |
+| INT-003 | PASSED |
+| 合计 | 3 PASSED |
+
+测试文件：
+
+`integration_tests/test_mqtt_integration.py`
+
+集成环境配置：
+
+`docker-compose.integration.yml`
+
+执行命令：
+
+```bash
+docker compose -p iot-device-platform-integration \
+  -f docker-compose.integration.yml up -d --build
+
+python -m pytest integration_tests/test_mqtt_integration.py -v
+```
+
+停止环境：
+
+```bash
+docker compose -p iot-device-platform-integration \
+  -f docker-compose.integration.yml down
+```
+
+注意：当前集成测试使用真实 MQTT Broker 和数据库，但尚未覆盖 Broker 故障恢复、未确认消息重新投递等完整可靠性场景。MQTT Publisher 的 QoS 1 发布确认也不等同于验证 Worker 的消费 ACK 已被 Broker 正确处理。
+
+### 4.7 常规pytest测试实例分布
 
 | 测试文件 | pytest 测试实例 |
 |---|---:|
@@ -244,7 +304,6 @@ python -m pytest -v --cov=app --cov-report=term-missing
 
 ### 5.4 MQTT Worker 和消息链路
 
-- 使用真实 Mosquitto Broker 的自动化集成测试。
 - MQTT Worker 断开后自动重新连接测试。
 - Broker 重新投递未确认消息的集成验证。
 - 不同异常 Topic 格式的组合测试。
@@ -263,11 +322,16 @@ python -m pytest -v --cov=app --cov-report=term-missing
 
 | 项目 | 结果 |
 |---|---:|
-| pytest 收集测试实例 | 76 |
-| 通过 | 76 |
-| 失败 | 0 |
-| 通过率 | 100% |
-| 整体代码覆盖率 | 98% |
+| 常规 pytest 测试实例 | 76 |
+| 常规测试通过 | 76 |
+| 常规测试失败 | 0 |
+| 真实 MQTT 集成测试 | 3 |
+| 集成测试通过 | 3 |
+| 集成测试失败 | 0 |
+| 本地代码覆盖率 | 98% |
+
+常规自动化测试与真实 MQTT 集成测试分开执行。
+76 个常规 pytest 测试实例和 3 个真实 MQTT 集成测试场景均已通过。
 
 覆盖率统计范围：
 

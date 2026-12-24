@@ -290,9 +290,11 @@ python -m pytest -v \
 
 | 指标 | 结果 |
 |---|---:|
-| 自动化测试实例 | 76 |
-| 通过数量 | 76 |
-| 失败数量 | 0 |
+| 常规 pytest 测试实例 | 76 |
+| 常规测试通过 | 76 |
+| 常规测试失败 | 0 |
+| 真实 MQTT 集成测试 | 3 |
+| MQTT 集成测试通过 | 3 |
 | 本地代码覆盖率 | 98% |
 
 覆盖率统计范围：
@@ -300,6 +302,42 @@ python -m pytest -v \
 - scripts/mqtt_worker.py
 
 以上为当前开发环境的一次测试结果，后续代码变更可能使结果发生变化。
+
+### 真实 MQTT 集成测试
+
+除了使用 Mock 的单元测试，项目还包含真实 MQTT 集成测试。
+
+集成测试使用独立的 Docker Compose 环境，避免影响开发环境中的设备和遥测数据。
+
+#### 测试环境
+
+| 服务 | 地址 |
+|---|---|
+| FastAPI | http://localhost:18000 |
+| Mosquitto | localhost:11883 |
+| MQTT Worker | Docker 容器内部 |
+| SQLite | 独立 Docker 数据卷 |
+
+#### 启动集成测试环境
+
+```bash
+docker compose -p iot-device-platform-integration \
+  -f docker-compose.integration.yml up -d --build
+
+也就是三个反引号，单独占一行。
+
+保存并退出 nano：
+
+1. `Ctrl + O`
+2. 回车
+3. `Ctrl + X`
+
+## 第二步：检查 README
+
+执行：
+
+```bash
+sed -n '315,330p' README.md
 
 ## 10. 性能测试
 
